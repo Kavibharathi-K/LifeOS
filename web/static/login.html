@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101311">
+    <meta name="description" content="Sign in to your LifeOS personal development RPG">
+    <title>Sign in — LifeOS</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/login.js"></script>
+  </head>
+  <body class="auth-page">
+    <main class="auth-shell">
+      <a class="brand auth-brand" href="/login" aria-label="LifeOS sign in">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" role="presentation">
+            <path d="M18 3.5 31 11v14L18 32.5 5 25V11L18 3.5Z"></path>
+            <path d="M11 22V14l7 8 7-8v8"></path>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>LIFE<span>OS</span></strong>
+          <small>BUILD DISCIPLINE. EARN XP. LEVEL UP.</small>
+        </span>
+      </a>
+
+      <section class="panel auth-panel" aria-labelledby="auth-heading">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL CAMPAIGN</p>
+        <h1 id="auth-heading">Welcome back</h1>
+        <p id="auth-description" class="auth-description">Sign in to continue your progress.</p>
+
+        <div class="auth-tabs" role="group" aria-label="Account action">
+          <button class="auth-tab is-selected" id="show-login" type="button" aria-pressed="true">Sign in</button>
+          <button class="auth-tab" id="show-register" type="button" aria-pressed="false">Create account</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" minlength="3" maxlength="32"
+                 autocomplete="username" autocapitalize="none" spellcheck="false"
+                 required>
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" minlength="8" maxlength="72"
+                 autocomplete="current-password" required>
+          <p id="password-hint" class="auth-hint" hidden>Use 8–72 characters. Passwords are case-sensitive.</p>
+
+          <div id="auth-error" class="auth-error" role="alert" hidden></div>
+          <button id="submit-auth" class="button button-primary auth-submit" type="submit">
+            Sign in
+          </button>
+        </form>
+
+        <p class="auth-footnote">Your account is private. Other accounts cannot access your habits or history.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101311">
+    <meta name="description" content="LifeOS personal development RPG dashboard">
+    <title>LifeOS — Daily quest log</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to dashboard</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="LifeOS home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" role="presentation">
+            <path d="M18 3.5 31 11v14L18 32.5 5 25V11L18 3.5Z"></path>
+            <path d="M11 22V14l7 8 7-8v8"></path>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>LIFE<span>OS</span></strong>
+          <small>BUILD DISCIPLINE. EARN XP. LEVEL UP.</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link is-active" href="#overview">Overview</a>
+        <a class="nav-link" href="#quests">Quest log</a>
+        <a class="nav-link" href="#streaks">Streaks</a>
+        <a class="nav-link" href="#analytics">Analytics</a>
+        <a class="nav-link" href="#habits">Habits</a>
+        <a class="nav-link" href="#xp-history">XP history</a>
+      </nav>
+      <div class="header-player">
+        <span class="header-date" id="header-date">—</span>
+        <span class="avatar avatar-small" id="header-avatar" aria-hidden="true">L</span>
+        <span class="header-player-name" id="header-player-name">Player</span>
+        <button id="logout" class="button button-quiet button-small" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main" class="page-shell">
+      <section id="overview" class="page-intro">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL CAMPAIGN</p>
+          <h1>Daily field report</h1>
+          <p class="intro-copy">Small wins compound. Show up for the next quest.</p>
+        </div>
+        <div class="date-control" aria-label="Choose a quest date">
+          <button class="icon-button" id="previous-day" type="button" aria-label="Previous day">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4-6 6 6 6"></path></svg>
+          </button>
+          <label class="sr-only" for="selected-date">Quest date</label>
+          <input id="selected-date" type="date">
+          <button class="icon-button" id="next-day" type="button" aria-label="Next day">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"></path></svg>
+          </button>
+        </div>
+      </section>
+
+      <div id="dashboard-error" class="notice notice-error" role="alert" hidden>
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <span id="dashboard-error-message"></span>
+        <button id="retry-load" class="text-button" type="button">Try again</button>
+      </div>
+
+      <section class="overview-grid" aria-label="Player and daily status">
+        <article class="panel player-panel" aria-labelledby="player-heading">
+          <div class="panel-kicker">
+            <span class="eyebrow">PLAYER PROFILE</span>
+            <span id="rank-chip" class="rank-chip">—</span>
+          </div>
+          <div class="player-identity">
+            <div class="avatar avatar-large" id="player-avatar" aria-hidden="true">L</div>
+            <div>
+              <p class="micro-label">CURRENT PLAYER</p>
+              <h2 id="player-name">Loading profile</h2>
+            </div>
+          </div>
+          <div class="lifetime-xp">
+            <span class="micro-label">LIFETIME XP</span>
+            <div><strong id="lifetime-xp">—</strong><span>XP</span></div>
+          </div>
+          <div class="player-stats">
+            <div class="stat-cell">
+              <span class="micro-label">CURRENT LEVEL</span>
+              <strong id="current-level">—</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">CURRENT RANK</span>
+              <strong id="current-rank">—</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">XP TO NEXT LEVEL</span>
+              <strong id="xp-to-next">—</strong>
+            </div>
+          </div>
+          <div class="level-progress-copy">
+            <span>Level progress</span>
+            <strong id="level-progress-text">—</strong>
+          </div>
+          <div class="progress-track progress-track-level"
+               id="level-progress-track" role="progressbar"
+               aria-label="Level progress" aria-valuemin="0" aria-valuemax="100"
+               aria-valuenow="0">
+            <span id="level-progress-bar"></span>
+          </div>
+          <p class="progress-caption" id="level-progress-caption">Progress to your next level</p>
+        </article>
+
+        <article class="panel daily-panel" aria-labelledby="daily-heading">
+          <div class="panel-heading daily-heading">
+            <div>
+              <p class="eyebrow">DAILY QUEST LOG</p>
+              <h2 id="daily-heading"><span id="daily-date">—</span></h2>
+            </div>
+            <span id="day-state" class="state-chip">Loading</span>
+          </div>
+          <div class="daily-progress-copy">
+            <div>
+              <strong id="completion-rate">—</strong>
+              <span>completion</span>
+            </div>
+            <span id="quest-count-caption">— scheduled quests</span>
+          </div>
+          <div class="progress-track progress-track-daily" id="daily-progress-track"
+               role="progressbar" aria-label="Daily quest completion"
+               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="daily-progress-bar"></span>
+          </div>
+          <div class="daily-metrics">
+            <div class="metric-card">
+              <span class="micro-label">SCHEDULED</span>
+              <strong id="scheduled-count">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="micro-label">COMPLETED</span>
+              <strong id="completed-count">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="micro-label" id="remaining-label">REMAINING</span>
+              <strong id="remaining-count">—</strong>
+            </div>
+          </div>
+          <div class="xp-breakdown">
+            <div class="xp-line">
+              <span><i class="legend-dot earned-dot"></i> Earned XP</span>
+              <strong id="earned-xp">—</strong>
+            </div>
+            <div class="xp-line">
+              <span><i class="legend-dot pending-dot"></i> Pending penalties</span>
+              <strong id="pending-penalty">—</strong>
+            </div>
+            <div class="xp-line">
+              <span><i class="legend-dot applied-dot"></i> Applied penalties</span>
+              <strong id="applied-penalty">—</strong>
+            </div>
+            <div class="xp-total">
+              <span id="daily-total-label">Provisional score</span>
+              <strong id="daily-total">—</strong>
+            </div>
+          </div>
+          <div class="daily-footer">
+            <p id="finalize-hint">Incomplete quests carry pending penalties until the day is finalized.</p>
+            <button id="finalize-day" class="button button-primary" type="button" hidden>
+              Finalize day
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"></path></svg>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article id="quests" class="panel quest-panel" aria-labelledby="quests-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">THE DAILY CHALLENGE</p>
+              <h2 id="quests-heading">Active quests</h2>
+            </div>
+            <span class="section-counter" id="quest-counter">—</span>
+          </div>
+          <p class="section-description" id="quest-description">
+            Complete a quest to earn its XP reward.
+          </p>
+          <div id="quest-list" class="quest-list" aria-live="polite">
+            <div class="loading-state"><span class="spinner"></span> Loading today's quests…</div>
+          </div>
+          <div id="quest-empty" class="empty-state" hidden>
+            <span class="empty-mark" aria-hidden="true">✦</span>
+            <strong>No quests scheduled</strong>
+            <p>This day has no active habits on its schedule.</p>
+          </div>
+          <div class="quest-legend">
+            <span><i class="legend-dot earned-dot"></i> Earned reward</span>
+            <span><i class="legend-dot pending-dot"></i> Penalty pending finalization</span>
+          </div>
+        </article>
+
+        <aside id="streaks" class="side-column" aria-label="Streaks and rewards">
+          <section class="panel streak-panel" aria-labelledby="streaks-heading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">CONSISTENCY BUILDS POWER</p>
+                <h2 id="streaks-heading">Streaks</h2>
+              </div>
+              <span class="streak-flame" aria-hidden="true">↗</span>
+            </div>
+            <div id="streak-list" class="streak-list">
+              <div class="loading-state"><span class="spinner"></span> Loading streaks…</div>
+            </div>
+          </section>
+
+          <section class="panel rewards-panel" aria-labelledby="rewards-heading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">MILESTONE LOOT</p>
+                <h2 id="rewards-heading">Rewards to claim</h2>
+              </div>
+              <span class="reward-count" id="reward-count">0</span>
+            </div>
+            <div id="reward-list" class="reward-list">
+              <div class="loading-state"><span class="spinner"></span> Checking rewards…</div>
+            </div>
+            <div id="rewards-empty" class="rewards-empty" hidden>
+              <span aria-hidden="true">◇</span>
+              <p>Every milestone earned. Keep your streak alive.</p>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <section id="analytics" class="panel analytics-panel" aria-labelledby="analytics-heading">
+        <div class="section-topline">
+          <div>
+            <p class="eyebrow">MEASURE THE MOMENTUM</p>
+            <h2 id="analytics-heading">Performance analytics</h2>
+            <p class="section-description" id="analytics-range-caption">Daily progress and XP ledger activity through today.</p>
+          </div>
+          <div class="range-switch" role="group" aria-label="Analytics date range">
+            <button type="button" class="range-button is-selected" data-analytics-range="week"
+                    aria-label="Week to date" aria-pressed="true">WTD</button>
+            <button type="button" class="range-button" data-analytics-range="month"
+                    aria-label="Month to date" aria-pressed="false">MTD</button>
+            <button type="button" class="range-button" data-analytics-range="90d"
+                    aria-label="Last 90 days" aria-pressed="false">90D</button>
+          </div>
+        </div>
+        <div id="analytics-error" class="inline-error" role="alert" hidden></div>
+        <div class="analytics-highlights">
+          <article class="analytics-stat">
+            <span class="micro-label">THIS WEEK</span>
+            <strong id="week-completion">—</strong>
+            <span id="week-quest-count">—</span>
+          </article>
+          <article class="analytics-stat">
+            <span class="micro-label">THIS MONTH</span>
+            <strong id="month-completion">—</strong>
+            <span id="month-quest-count">—</span>
+          </article>
+          <article class="analytics-stat">
+            <span class="micro-label">XP EARNED IN RANGE</span>
+            <strong id="range-earned-xp">—</strong>
+            <span id="range-xp-delta">—</span>
+          </article>
+        </div>
+        <div class="chart-grid">
+          <article class="chart-card">
+            <div class="chart-heading">
+              <div>
+                <h3>Daily completion</h3>
+                <p>Completed quests as a share of scheduled quests</p>
+              </div>
+              <span class="chart-key"><i class="legend-dot earned-dot"></i> Rate</span>
+            </div>
+            <div id="completion-chart" class="chart-bars" role="img" aria-label="Daily quest completion trend">
+              <div class="loading-state"><span class="spinner"></span> Loading completion trend…</div>
+            </div>
+            <div class="chart-axis"><span id="completion-start-date">—</span><span id="completion-end-date">—</span></div>
+          </article>
+          <article class="chart-card">
+            <div class="chart-heading">
+              <div>
+                <h3>XP activity</h3>
+                <p>Net XP ledger changes by local date</p>
+              </div>
+              <span class="chart-key"><i class="legend-dot pending-dot"></i> XP</span>
+            </div>
+            <div id="xp-chart" class="chart-bars" role="img" aria-label="Daily XP activity trend">
+              <div class="loading-state"><span class="spinner"></span> Loading XP trend…</div>
+            </div>
+            <div class="chart-axis"><span id="xp-start-date">—</span><span id="xp-end-date">—</span></div>
+          </article>
+        </div>
+        <div class="habit-performance">
+          <div class="subsection-heading">
+            <div>
+              <h3>Habit performance</h3>
+              <p>Quest results for the selected analytics range</p>
+            </div>
+          </div>
+          <div id="habit-analytics" class="habit-analytics-list">
+            <div class="loading-state"><span class="spinner"></span> Loading habit performance…</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="habits" class="panel management-panel" aria-labelledby="habits-heading">
+        <div class="section-topline">
+          <div>
+            <p class="eyebrow">SHAPE YOUR DAILY SYSTEM</p>
+            <h2 id="habits-heading">Habit configuration</h2>
+            <p class="section-description">Manage difficulty, rewards, penalties, schedules, and activation.</p>
+          </div>
+          <button id="add-habit" class="button button-primary" type="button">+ Add habit</button>
+        </div>
+        <div id="habits-error" class="inline-error" role="alert" hidden></div>
+        <div id="habit-list" class="habit-config-list">
+          <div class="loading-state"><span class="spinner"></span> Loading habits…</div>
+        </div>
+        <div id="habits-empty" class="empty-state" hidden>
+          <strong>No habits configured</strong>
+          <p>Add a habit to start building your quest schedule.</p>
+        </div>
+      </section>
+
+      <section id="xp-history" class="panel history-panel" aria-labelledby="history-heading">
+        <div class="section-topline">
+          <div>
+            <p class="eyebrow">EVERY POINT HAS A RECORD</p>
+            <h2 id="history-heading">XP transaction history</h2>
+            <p class="section-description">Most recent ledger entries, including corrections and rewards.</p>
+          </div>
+        </div>
+        <div id="history-error" class="inline-error" role="alert" hidden></div>
+        <div id="transaction-list" class="transaction-list">
+          <div class="loading-state"><span class="spinner"></span> Loading XP history…</div>
+        </div>
+        <button id="load-older-transactions" class="small-button history-more" type="button" hidden>
+          Show more
+        </button>
+        <div id="history-empty" class="empty-state" hidden>
+          <strong>No XP transactions yet</strong>
+          <p>Completed quests and claimed rewards will appear here.</p>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>LIFEOS</span>
+        <span>Progress is built one completed quest at a time.</span>
+      </footer>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <dialog id="correction-dialog" class="action-dialog"
+            aria-labelledby="correction-title" aria-describedby="correction-description">
+      <form id="correction-form" method="dialog">
+        <div class="dialog-symbol" aria-hidden="true">↺</div>
+        <p class="eyebrow">HISTORICAL CORRECTION</p>
+        <h2 id="correction-title">Update this quest</h2>
+        <p class="dialog-copy" id="correction-description"></p>
+        <label class="field-label" for="correction-reason">Reason for correction</label>
+        <textarea id="correction-reason" name="reason" rows="3"
+                  maxlength="500" required
+                  placeholder="Briefly explain what needs correcting"></textarea>
+        <p id="correction-error" class="dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancel-correction" type="button">Cancel</button>
+          <button class="button button-primary" id="submit-correction" type="submit">Save correction</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="finalize-dialog" class="action-dialog"
+            aria-labelledby="finalize-title" aria-describedby="finalize-description">
+      <form id="finalize-form" method="dialog">
+        <div class="dialog-symbol dialog-symbol-gold" aria-hidden="true">✓</div>
+        <p class="eyebrow">CLOSE THIS DAY</p>
+        <h2 id="finalize-title">Finalize your quest log?</h2>
+        <p class="dialog-copy" id="finalize-description"></p>
+        <div class="dialog-warning">
+          Incomplete scheduled quests will receive their penalties. Finalization cannot be repeated.
+        </div>
+        <p id="finalize-error" class="dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancel-finalize" type="button">Not yet</button>
+          <button class="button button-primary button-gold" id="confirm-finalize" type="submit">Finalize day</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="habit-dialog" class="action-dialog habit-dialog"
+            aria-labelledby="habit-dialog-title">
+      <form id="habit-form" method="dialog">
+        <div class="dialog-symbol" aria-hidden="true">+</div>
+        <p class="eyebrow">HABIT CONFIGURATION</p>
+        <h2 id="habit-dialog-title">Add a habit</h2>
+        <p class="dialog-copy">Choose the schedule and XP values for this habit.</p>
+        <div class="habit-form-grid">
+          <label class="form-field form-field-wide">
+            <span>Habit name</span>
+            <input id="habit-name" name="name" type="text" maxlength="100" required>
+          </label>
+          <label class="form-field">
+            <span>Difficulty</span>
+            <select id="habit-difficulty" name="difficulty" required>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>Completion XP</span>
+            <input id="habit-xp" name="completion_xp" type="number" min="0" step="1" required>
+          </label>
+          <label class="form-field">
+            <span>Miss penalty XP</span>
+            <input id="habit-penalty" name="miss_penalty" type="number" min="0" step="1" required>
+          </label>
+          <label class="form-field">
+            <span>Start date <small>(optional)</small></span>
+            <input id="habit-start-date" name="start_date" type="date">
+          </label>
+        </div>
+        <fieldset class="weekday-fieldset">
+          <legend>Active days</legend>
+          <div class="weekday-options">
+            <label><input type="checkbox" name="active_days" value="1"><span>Mon</span></label>
+            <label><input type="checkbox" name="active_days" value="2"><span>Tue</span></label>
+            <label><input type="checkbox" name="active_days" value="3"><span>Wed</span></label>
+            <label><input type="checkbox" name="active_days" value="4"><span>Thu</span></label>
+            <label><input type="checkbox" name="active_days" value="5"><span>Fri</span></label>
+            <label><input type="checkbox" name="active_days" value="6"><span>Sat</span></label>
+            <label><input type="checkbox" name="active_days" value="7"><span>Sun</span></label>
+          </div>
+        </fieldset>
+        <p id="habit-form-error" class="dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancel-habit" type="button">Cancel</button>
+          <button class="button button-primary" id="save-habit" type="submit">Save habit</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
