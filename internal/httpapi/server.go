@@ -82,6 +82,16 @@ func (s *Server) Handler() http.Handler {
 	return s.securityHeaders(mux)
 }
 
+func (s *Server) logMutation(r *http.Request, event string, attributes ...any) {
+	session, ok := r.Context().Value(sessionContextKey{}).(auth.SessionRecord)
+	if !ok {
+		s.logger.Error("cannot log account mutation without authenticated session", "event", event)
+		return
+	}
+	attributes = append(attributes, "account_id", session.AccountID)
+	s.logger.Info(event, attributes...)
+}
+
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
@@ -204,6 +214,14 @@ func (s *Server) claimStreakReward(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(
+		r,
+		"streak reward claimed",
+		"claim_id", claim.ID,
+		"streak_instance_id", claim.StreakInstanceID,
+		"milestone_days", claim.MilestoneDays,
+		"reward_xp", claim.RewardXP,
+	)
 	writeData(w, http.StatusCreated, claim)
 }
 
@@ -227,6 +245,7 @@ func (s *Server) createHabit(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(r, "habit created", "habit_id", habit.ID)
 	writeData(w, http.StatusCreated, habit)
 }
 
@@ -246,6 +265,7 @@ func (s *Server) updateHabit(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(r, "habit updated", "habit_id", habit.ID)
 	writeData(w, http.StatusOK, habit)
 }
 
@@ -271,6 +291,7 @@ func (s *Server) setHabitActive(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(r, "habit active state changed", "habit_id", habit.ID, "active", habit.Active)
 	writeData(w, http.StatusOK, habit)
 }
 
@@ -303,6 +324,7 @@ func (s *Server) completeQuest(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(r, "quest completed", "quest_id", quest.ID, "date", quest.Date)
 	writeData(w, http.StatusOK, quest)
 }
 
@@ -317,6 +339,7 @@ func (s *Server) incompleteQuest(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(r, "quest marked incomplete", "quest_id", quest.ID, "date", quest.Date)
 	writeData(w, http.StatusOK, quest)
 }
 
@@ -343,6 +366,20 @@ func (s *Server) correctQuest(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	correctionRecorded := result.Correction != nil
+	var xpDelta int64
+	if correctionRecorded {
+		xpDelta = result.Correction.XPDelta
+	}
+	s.logMutation(
+		r,
+		"quest corrected",
+		"quest_id", result.Quest.ID,
+		"date", result.Quest.Date,
+		"completed", result.Quest.Completed,
+		"correction_recorded", correctionRecorded,
+		"xp_delta", xpDelta,
+	)
 	writeData(w, http.StatusOK, result)
 }
 
@@ -395,6 +432,14 @@ func (s *Server) finalizeDay(w http.ResponseWriter, r *http.Request) {
 		s.respondError(w, err)
 		return
 	}
+	s.logMutation(
+		r,
+		"daily quests finalized",
+		"date", summary.Date,
+		"completed_quests", summary.CompletedQuests,
+		"missed_quests", summary.MissedQuests,
+		"applied_penalty_xp", summary.AppliedPenaltyXP,
+	)
 	writeData(w, http.StatusOK, summary)
 }
 

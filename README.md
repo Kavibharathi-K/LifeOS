@@ -56,6 +56,15 @@ address. Cookies are secure by default; the `make dashboard` local target
 disables the Secure cookie flag for localhost HTTP only. Keep it enabled for
 any HTTPS deployment.
 
+## Logging
+
+The server logs lifecycle events, authentication outcomes, unexpected errors,
+and state-changing gameplay actions. It intentionally does not emit a log for
+every API request. Authentication events and account changes use account IDs
+rather than usernames. Passwords, session tokens, CSRF tokens, request bodies,
+and correction reasons are never logged. The migration and bootstrap commands
+also report their lifecycle and failures as structured logs.
+
 Passwords are hashed with bcrypt; the app never stores the submitted
 password. Sessions use random opaque tokens stored as hashes, HttpOnly,
 SameSite cookies, expiration, and CSRF/origin checks on state-changing

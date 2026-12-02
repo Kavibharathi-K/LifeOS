@@ -6,6 +6,7 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"path"
 	"sort"
 	"strconv"
@@ -79,7 +80,11 @@ func applyOne(ctx context.Context, db *sql.DB, m migration) error {
 			return fmt.Errorf("check migration %03d: %w", m.version, err)
 		}
 		if applied {
-			return tx.Commit()
+			if err := tx.Commit(); err != nil {
+				return fmt.Errorf("finish migration %03d check: %w", m.version, err)
+			}
+			slog.Debug("database migration already applied", "version", m.version, "name", m.name)
+			return nil
 		}
 	}
 
@@ -96,5 +101,6 @@ func applyOne(ctx context.Context, db *sql.DB, m migration) error {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit migration %03d: %w", m.version, err)
 	}
+	slog.Info("database migration applied", "version", m.version, "name", m.name)
 	return nil
 }

@@ -64,6 +64,7 @@ func run() error {
 	if err := db.PingContext(connectContext); err != nil {
 		return fmt.Errorf("connect to PostgreSQL: %w", err)
 	}
+	logger.Info("database connection established")
 
 	repository := postgres.NewRepository(db)
 	authService, err := auth.NewService(repository)
@@ -103,6 +104,7 @@ func run() error {
 		}
 		return fmt.Errorf("serve HTTP: %w", err)
 	case <-shutdownContext.Done():
+		logger.Info("server shutdown requested")
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdown); err != nil {
@@ -111,6 +113,7 @@ func run() error {
 		if err := <-serverErrors; !errors.Is(err, http.ErrServerClosed) {
 			return fmt.Errorf("serve HTTP during shutdown: %w", err)
 		}
+		logger.Info("server shutdown complete")
 		return nil
 	}
 }

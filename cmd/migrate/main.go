@@ -14,6 +14,7 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	if err := run(); err != nil {
 		slog.Error("migration failed", "error", err)
 		os.Exit(1)
@@ -38,10 +39,12 @@ func run() error {
 	if err := db.PingContext(ctx); err != nil {
 		return err
 	}
+	slog.Info("database connection established")
+	slog.Info("applying database migrations")
 	if err := migrations.Apply(ctx, db); err != nil {
 		return err
 	}
 
-	slog.Info("database migrations applied")
+	slog.Info("database migrations completed")
 	return nil
 }

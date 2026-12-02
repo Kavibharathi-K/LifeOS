@@ -71,6 +71,7 @@ func (s *Server) authSession(w http.ResponseWriter, r *http.Request) {
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !sameOrigin(r, s.config.SecureCookies) {
+		s.logger.Warn("authentication origin rejected", "action", "login")
 		writeAuthError(w, http.StatusForbidden, "invalid_origin", "Request origin was rejected.")
 		return
 	}
@@ -95,6 +96,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, session)
+	s.logger.Info("account login succeeded", "account_id", session.Account.ID)
 	writeData(w, http.StatusOK, map[string]any{
 		"account":    session.Account,
 		"csrf_token": session.CSRFToken,
@@ -104,6 +106,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !sameOrigin(r, s.config.SecureCookies) {
+		s.logger.Warn("authentication origin rejected", "action", "register")
 		writeAuthError(w, http.StatusForbidden, "invalid_origin", "Request origin was rejected.")
 		return
 	}
@@ -125,6 +128,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, session)
+	s.logger.Info("account registered", "account_id", session.Account.ID)
 	writeData(w, http.StatusCreated, map[string]any{
 		"account":    session.Account,
 		"csrf_token": session.CSRFToken,
@@ -148,6 +152,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   -1,
 	})
+	s.logMutation(r, "account logged out")
 	writeData(w, http.StatusOK, map[string]bool{"logged_out": true})
 }
 
@@ -168,6 +173,13 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 			if !sameOrigin(r, s.config.SecureCookies) ||
 				!s.authService.VerifyCSRF(session, r.Header.Get("X-CSRF-Token")) {
+				s.logger.Warn(
+					"state-changing request rejected",
+					"account_id", session.AccountID,
+					"method", r.Method,
+					"path", r.URL.Path,
+					"reason", "origin_or_csrf",
+				)
 				writeAuthError(w, http.StatusForbidden, "csrf_rejected", "Request verification failed.")
 				return
 			}
@@ -207,6 +219,9 @@ func (s *Server) cookieName() string {
 }
 
 func (s *Server) respondAuthError(w http.ResponseWriter, err error) {
+	if errors.Is(err, auth.ErrInvalidCredentials) {
+		s.logger.Warn("account login failed", "reason", "invalid_credentials")
+	}
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		writeAuthError(w, http.StatusUnauthorized, "invalid_credentials", "Username or password is incorrect.")
@@ -242,6 +257,7 @@ func (s *Server) allowAuthKey(
 	if s.limiter.allow(key, maxAttempts, window) {
 		return true
 	}
+	s.logger.Warn("authentication request rate limited")
 	w.Header().Set("Retry-After", strconv.Itoa(int(window.Seconds())))
 	writeAuthError(w, http.StatusTooManyRequests, "rate_limited", "Too many attempts. Try again later.")
 	return false

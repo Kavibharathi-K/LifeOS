@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -77,7 +79,9 @@ func TestLoginCookieAndCSRFProtection(t *testing.T) {
 	if err := authService.Bootstrap(context.Background(), "secure-user", "correct-horse-18"); err != nil {
 		t.Fatal(err)
 	}
-	handler := New(nil, authService, nil, Config{SecureCookies: true}).Handler()
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&logs, nil))
+	handler := New(nil, authService, logger, Config{SecureCookies: true}).Handler()
 
 	login := httptest.NewRecorder()
 	loginRequest := httptest.NewRequest(
@@ -155,6 +159,15 @@ func TestLoginCookieAndCSRFProtection(t *testing.T) {
 	handler.ServeHTTP(session, sessionRequest)
 	if session.Code != http.StatusUnauthorized {
 		t.Fatalf("session after logout status = %d, want %d", session.Code, http.StatusUnauthorized)
+	}
+	logOutput := logs.String()
+	if !strings.Contains(logOutput, "account login succeeded") {
+		t.Fatalf("successful login was not logged: %s", logOutput)
+	}
+	for _, secret := range []string{"secure-user", "correct-horse-18", cookies[0].Value, loginData.Data.CSRFToken} {
+		if strings.Contains(logOutput, secret) {
+			t.Fatalf("sensitive authentication data %q leaked into logs", secret)
+		}
 	}
 }
 

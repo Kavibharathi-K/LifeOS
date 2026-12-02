@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -18,13 +19,15 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		slog.Error("initial account bootstrap failed", "error", err)
 		os.Exit(1)
 	}
 }
 
 func run() error {
+	slog.Info("initial account bootstrap started")
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("DATABASE_URL must be set")
@@ -73,6 +76,7 @@ func run() error {
 	if err := authService.Bootstrap(ctx, username, password); err != nil {
 		return fmt.Errorf("create initial account: %w", err)
 	}
+	slog.Info("initial account created")
 	fmt.Fprintln(os.Stderr, "Initial account created. You can now sign in and enable public sign-up.")
 	return nil
 }
