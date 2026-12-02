@@ -11,7 +11,7 @@ bootstrap: migrate
 	test -n "$$DATABASE_URL" || { echo "Set DATABASE_URL in .env or the environment"; exit 1; }; \
 	go run ./cmd/bootstrap
 
-dashboard:
+start:
 	@if [ -z "$$DATABASE_URL" ] && [ -f .env ]; then set -a; . ./.env; set +a; fi; \
 	test -n "$$DATABASE_URL" || { echo "Set DATABASE_URL in .env or the environment"; exit 1; }; \
 	if [ -z "$$PORT" ]; then PORT=8081; export PORT; fi; \
