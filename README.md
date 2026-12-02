@@ -42,7 +42,7 @@ password as a command-line argument or commit it to a file.
 After bootstrapping, start the app:
 
 ```sh
-make dashboard
+make start
 ```
 
 The Make targets accept `DATABASE_URL` from the environment, overriding the
